@@ -26,10 +26,9 @@ jobs:
 
       - name: Install SDK packages
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)"
-          fi
+          # Take the newest cmdline-tools (setup-android installs it next to the runner's preinstalled one).
+          SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | grep -E '/cmdline-tools/[0-9]' | sort -V | tail -n 1)"
+          echo "Using $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" --install "platforms;android-37" "build-tools;36.0.0"
 
