@@ -109,8 +109,8 @@ Release 签名材料不进仓库，按以下任一方式提供（都缺失时回
 
 GitHub Actions：
 
-- `ci.yml`：push / PR 跑单测并上传 debug APK
-- `release.yml`：推送 `v*` 标签或手动触发；从 Secrets（`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`）解码签名库，构建并校验签名后上传 artifact，标签构建会创建 GitHub Release
+- `.github/workflows/ci.yml`：push / PR 跑单测并上传 debug APK
+- `.github/workflows/release.yml`：推送 `v*` 标签或手动触发；从 Secrets（`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`）解码签名库，构建并校验签名后上传 artifact，标签构建会创建 GitHub Release
 
 工具链：AGP 9.5.0 + Gradle 9.8.2 + Kotlin 2.4.21，compileSdk 37 / targetSdk 36 / minSdk 30，JDK 17。
 
