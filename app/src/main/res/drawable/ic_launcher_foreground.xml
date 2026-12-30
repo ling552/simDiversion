@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- two SIM cards -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,30h20l10,10v34a4,4 0,0 1,-4 4h-26a4,4 0,0 1,-4 -4v-40a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="#0B3D5C"
+        android:pathData="M36,48h18v4h-18zM36,56h18v4h-18zM36,64h12v4h-12z" />
+    <path
+        android:fillColor="#7FD1FF"
+        android:pathData="M62,44h16l8,8v26a4,4 0,0 1,-4 4h-20a4,4 0,0 1,-4 -4v-30a4,4 0,0 1,4 -4z" />
+    <path
+        android:fillColor="#0B3D5C"
+        android:pathData="M66,58h16v4h-16zM66,66h16v4h-16z" />
+</vector>

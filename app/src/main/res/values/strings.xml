@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SIM 定向分流</string>
+    <string name="module_description">让选定的应用走定向流量副卡，其余应用继续使用主卡数据（需要 Root + LSPosed）。</string>
+</resources>

@@ -4,10 +4,10 @@
 | --- | --- |
 | 项目名 | simDiversion（中文名暂定：SIM 定向分流） |
 | 仓库 | https://github.com/ling552/simDiversion |
-| 文档版本 | v0.1（设计评审稿） |
+| 文档版本 | v0.1（设计评审稿）+ v0.2 实现记录（第 14 节） |
 | 日期 | 2026-12-30 |
 | 许可证 | Apache-2.0 |
-| 当前状态 | 架构设计完成，待 M0 真机探测确认设备能力后进入编码 |
+| 当前状态 | v0.1.0 工程与流水线已完成，待真机验证 |
 
 ---
 
@@ -629,3 +629,54 @@ system
 ---
 
 *文档结束。v0.1 为设计评审稿，M0 探测结果会在仓库中以"决策记录"形式回填到本文档。*
+
+
+---
+
+## 14. v0.2 实现记录（2026-12-30）
+
+本节记录按 v0.1 落地的实际代码与差异；后续以实现记录为准。
+
+### 14.1 已实现（代码位置）
+
+| 模块 | 文件 |
+| --- | --- |
+| 常量/路径 | `Core.kt` |
+| 配置/快照模型（org.json） | `data/Models.kt`、`data/ConfigStore.kt` |
+| 应用/SIM 清单 | `data/AppListRepository.kt`、`sim/SimRepository.kt` |
+| 规则脚本生成（纯 Kotlin，可单测） | `root/RuleScript.kt` |
+| 开机脚本 | `root/BootScript.kt` |
+| root 操作脚本 | `root/RootShell.kt`、`root/RootOps.kt`、`control/DaemonController.kt` |
+| 副卡通道守护进程 | `cellular/SecondarySimDaemon.kt` |
+| LSPosed 入口 / Hook / 状态发布 | `xposed/SimDiversionModule.kt`、`xposed/ConnectivityHooks.kt`、`xposed/SnapshotCache.kt`、`xposed/SystemServerEnv.kt` |
+| UI / 状态机 | `ui/MainViewModel.kt`、`ui/Screens.kt`、`ui/StatusText.kt`、`MainActivity.kt` |
+| 测试 | `RuleScriptTest`、`ModelsTest`、`StatusTextTest`（17 项） |
+| CI | `.github/workflows/ci.yml`、`.github/workflows/release.yml` |
+
+### 14.2 与 v0.1 的差异
+
+- **路由优先级**：实际使用 `14420`（LAN 直连放行）与 `14520`（UID 路由 / 阻断），仍在 14400–14599 段内；避开 MultiRoute 使用的 14400/14500 便于共存。
+- **compileSdk = 37**（Compose BOM 2026.09.00 / material3 1.4.0 的 AAR 元数据要求）；targetSdk 36、minSdk 30。
+- **Hook 状态**发布到 `Settings.Global` 的 `simdiversion_hook_status`（不写 /data/system，避开 system_server 的权限/标签问题），App 无需 root 读取。
+- **通道模式**：`auto` / `request` / `compat`。auto 先受限请求，超时或不可用后切 compat，并记住上次成功模式（`lastGoodMode`）。
+- **请求变体**：同时提交 INTERNET 与 INTERNET+MMS 两个 `requestNetwork` 变体。
+- **控制通道**：daemon 提供 `LocalServerSocket("simdiversion.daemon.<pid>")`，支持 PING / REARM / STOP，仅接受 uid 0 或本应用 uid。
+- **自愈 tick**：daemon 每 2 秒重读 desired.json、校验默认数据卡 / Wi-Fi / VPN、按需重放规则；规则执行后用 `ip rule show` 校验 14420/14520 的条数与期望一致。
+- **通道断开**：onLost 后注销旧回调并在 1 秒后同模式重发请求；连续失败（15 秒超时/不可用）按退避重试，≥4 次后状态置 `failed` 但仍每 30 秒重试。
+- **Wi-Fi / VPN / 目标卡是默认数据卡 / 单卡**：暂停状态，移除全部规则并释放通道；规则快照 `active=false`，Hook 回退原方法。
+- **R8 关闭**（`isMinifyEnabled=false`）：保住 Xposed 入口、app_process daemon 入口与反射路径，后续版本再评估。
+
+### 14.3 待真机验证（M0 项）
+
+1. 目标机型上 `requestNetwork(TelephonyNetworkSpecifier(副卡))` 是否能拉起副卡数据（受限请求 / compat 属性两种模式）。
+2. `ConnectivityService` 类（`com.android.server.ConnectivityService` / `android.net.connectivity.com.android.server.ConnectivityService`）及 `getDefaultNetworkForUid` / `getActiveNetworkForUidInternal`、`mNetworkForNetId` 字段在目标 ROM 是否匹配（代码动态解析，失败回退原方法并如实显示状态）。
+3. `ril.multisim.dualdata_status` 是否可写、目标 ROM 是否需要额外厂商属性。
+4. `ip rule` 与 ROM netd 优先级是否冲突（诊断页可看本模块规则）。
+5. 卸载清理、开机恢复、Wi-Fi / VPN / 飞行模式切换、双卡插拔。
+6. Hook 返回副卡 Network 后，目标应用的 `getNetworkCapabilities` / `getLinkProperties` 行为是否符合预期（Android 11–17 逐版本确认）。
+
+### 14.4 已完成的验证
+
+- 本地（无真机、无 /dev/kvm）：`./gradlew :app:testDebugUnitTest :app:assembleDebug` 通过，17 项 JVM 单测通过，产出 `app-debug.apk`。
+- GitHub Actions：`ci.yml`（单测 + debug APK）与 `release.yml`（Secrets 解码签名库 → assembleRelease → `apksigner verify --print-certs` → artifact / GitHub Release）。
+- 真机行为、性能、Hook 兼容性尚未验证。
